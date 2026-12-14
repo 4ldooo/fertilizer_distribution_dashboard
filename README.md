@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # FertiMap — Fertilizer Distribution Spatial Dashboard
 Aplikasi Proyek 27 dengan Flask, MySQL, SQLAlchemy, Pandas, GeoPandas, Shapely, PyProj, Plotly, dan Bootstrap 5.
 
@@ -28,3 +29,6 @@ GeoJSON: properti `region_code`, `region_name`; geometri Polygon/MultiPolygon da
 
 ## Metodologi dan batasan
 Rasio = penyaluran/kebutuhan × 100%. Buffer contoh 3 km menggunakan CRS UTM lokal dan merupakan jarak lurus, bukan waktu tempuh. Pada starter ini join statistik peta dilakukan berdasarkan `region_code`; lakukan validasi `gpd.sjoin` spasial terhadap koordinat titik dan polygon saat menyesuaikan dataset aktual. Tambahkan autentikasi, CSRF protection, validasi file lebih ketat, pagination, audit log, dan penanganan duplikasi sebelum deployment.
+=======
+# fertilizer_distribution_dashboard
+>>>>>>> ac9d20e857cbf8eeeac7eaa43bbc555387407052
