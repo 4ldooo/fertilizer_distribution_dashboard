@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | FertiMap{% endblock %}
+{% block content %}
+<section class="welcome-row">
+  <div><h2>Ringkasan distribusi</h2><p>Monitor stok, penyaluran, dan pemerataan distribusi pupuk dalam satu tampilan.</p></div>
+  <div class="toolbar-actions">
+    <button type="button" class="btn-present"><i class="bi bi-easel"></i> Mode presentasi</button>
+    <form method="get" class="period-control"><i class="bi bi-calendar3"></i><label for="period">Periode</label><select id="period" name="period" class="form-select" onchange="this.form.submit()"><option value="">Semua periode</option>{% for p in periods %}<option value="{{p}}" {% if p==selected_period %}selected{% endif %}>{{p}}</option>{% endfor %}</select><i class="bi bi-chevron-down select-chevron"></i></form>
+    <div class="action-dropdown"><button class="btn-more" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots"></i></button><ul class="dropdown-menu dropdown-menu-end"><li><form method="post" action="/seed-demo"><button class="dropdown-item" type="submit"><i class="bi bi-database-add"></i> Isi Data Demo</button></form></li><li><form method="post" action="/reset-demo" onsubmit="return confirm('Hapus semua data?')"><button class="dropdown-item text-danger" type="submit"><i class="bi bi-trash3"></i> Reset Database</button></form></li></ul></div>
+  </div>
+</section>
+
+<div class="demo-notice"><i class="bi bi-info-circle-fill"></i><span><b>Mode data simulasi.</b> Data yang ditampilkan merupakan data dummy untuk demonstrasi. Impor dataset dan batas wilayah resmi untuk analisis aktual.</span><a href="/upload">Impor data <i class="bi bi-arrow-up-right"></i></a></div>
+
+{% if ranking %}
+<section class="hero">
+  <div><p>Pemenuhan kebutuhan pupuk, {{ selected_period or 'semua periode' }}</p>
+  <h3>{{ "%.1f"|format(total_distributed) }} dari {{ "%.1f"|format(demand) }} ton tersalurkan</h3>
+  <p>Prioritas perhatian: <b>{{ ranking[0].name }}</b> ({{ "%.1f"|format(ranking[0].rate) }}%){% if delta is not none %}. Rasio {{ 'naik' if delta >= 0 else 'turun' }} {{ "%.1f"|format(delta|abs) }} poin dari periode sebelumnya{% endif %}.</p></div>
+  <div class="hero-rate">{{ "%.1f"|format(fulfillment) }}<small>%</small></div>
+</section>
+{% endif %}
+
+<section class="kpi-grid">
+  <article class="kpi-card kpi-stock"><div class="kpi-top"><span class="kpi-icon"><i class="bi bi-box-seam"></i></span></div><div class="kpi-label">Total Stok Gudang</div><div class="kpi-value">{{"%.1f"|format(total_stock)}}<small>ton</small></div><div class="kpi-bottom"><span>Akumulasi persediaan</span></div></article>
+  <article class="kpi-card kpi-distribution"><div class="kpi-top"><span class="kpi-icon"><i class="bi bi-truck"></i></span></div><div class="kpi-label">Total Penyaluran</div><div class="kpi-value">{{"%.1f"|format(total_distributed)}}<small>ton</small></div><div class="kpi-bottom"><span>Periode yang dipilih</span></div></article>
+  <article class="kpi-card kpi-fulfillment"><div class="kpi-top"><span class="kpi-icon"><i class="bi bi-bullseye"></i></span></div><div class="kpi-label">Rasio Pemenuhan</div><div class="kpi-value">{{"%.1f"|format(fulfillment)}}<small>%</small></div><div class="meter" role="progressbar" aria-label="Rasio pemenuhan" aria-valuenow="{{fulfillment|round(1)}}" aria-valuemin="0" aria-valuemax="100"><span style="width:{{ [fulfillment,100]|min }}%"></span></div><div class="kpi-bottom"><span>Penyaluran dibanding kebutuhan</span></div></article>
+  <article class="kpi-card kpi-network"><div class="kpi-top"><span class="kpi-icon"><i class="bi bi-geo-alt"></i></span></div><div class="kpi-label">Jaringan Distribusi</div><div class="kpi-value">{{ warehouse_count + kiosk_count }}<small>titik</small></div><div class="kpi-bottom"><span>{{warehouse_count}} gudang · {{kiosk_count}} kios</span></div></article>
+</section>
+
+<section class="map-section">
+  <div class="section-heading"><div><h3>Pemetaan Pemenuhan Wilayah</h3><p>Visualisasi rasio penyaluran terhadap kebutuhan di setiap wilayah.</p></div></div>
+  <div class="map-frame">{{charts.choropleth|safe}}</div>
+  <div class="map-legend-note"><span><i class="legend-dot dot-green"></i> Data wilayah</span><span><i class="legend-dot dot-blue"></i> Tingkat pemenuhan</span><span class="map-footnote">{{region_count}} wilayah terpetakan</span></div>
+</section>
+
+{% if ranking %}
+<section class="map-section">
+  <div class="section-heading"><div><h3>Peringkat wilayah</h3><p>Diurutkan dari pemenuhan terendah. Aman ≥ 90%, waspada 75–89,9%, kritis di bawah 75%.</p></div></div>
+  <div class="table-responsive"><table class="table rank"><thead><tr><th>Wilayah</th><th>Kebutuhan (ton)</th><th>Tersalur (ton)</th><th>Kekurangan (ton)</th><th>Pemenuhan</th><th>Status</th></tr></thead><tbody>
+  {% for r in ranking %}{% set s = ('ok','Aman') if r.rate >= 90 else (('warn','Waspada') if r.rate >= 75 else ('bad','Kritis')) %}
+  <tr><td><b>{{ r.name }}</b></td><td>{{ "%.1f"|format(r.demand) }}</td><td>{{ "%.1f"|format(r.sent) }}</td><td>{{ "%.1f"|format(r.gap) }}</td><td><div class="meter {{ s[0] }}"><span style="width:{{ [r.rate,100]|min }}%"></span></div>{{ "%.1f"|format(r.rate) }}%</td><td><span class="status {{ s[0] }}">{{ s[1] }}</span></td></tr>
+  {% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+
+<section class="analytics-grid">
+  <article class="chart-card chart-large"><div class="chart-heading"><div><h3>Lokasi Gudang & Kios</h3><p>Persebaran titik distribusi pada area analisis.</p></div><span class="chart-icon"><i class="bi bi-pin-map"></i></span></div><div class="chart-body">{{charts.locations|safe}}</div></article>
+  <article class="chart-card"><div class="chart-heading"><div><h3>Jangkauan Gudang</h3><p>Area buffer dengan radius analisis 3 km.</p></div><span class="chart-icon mint"><i class="bi bi-broadcast"></i></span></div><div class="chart-body">{{charts.buffer|safe}}</div></article>
+  <article class="chart-card"><div class="chart-heading"><div><h3>Aliran Penyaluran</h3><p>Aliran distribusi berdasarkan wilayah dan jenis pupuk.</p></div><span class="chart-icon violet"><i class="bi bi-diagram-3"></i></span></div><div class="chart-body">{{charts.sankey|safe}}</div></article>
+  <article class="chart-card"><div class="chart-heading"><div><h3>Perbandingan Distribusi</h3><p>Kebutuhan, alokasi, dan penyaluran dalam ton.</p></div><span class="chart-icon orange"><i class="bi bi-bar-chart-line"></i></span></div><div class="chart-body">{{charts.bar|safe}}</div></article>
+  <article class="chart-card chart-wide"><div class="chart-heading"><div><h3>Tren Distribusi Bulanan</h3><p>Perbandingan perkembangan kebutuhan dan penyaluran antarperiode.</p></div><span class="chart-icon blue"><i class="bi bi-graph-up-arrow"></i></span></div><div class="chart-body">{{charts.trend|safe}}</div></article>
+</section>
+
+<section class="insight-grid">
+  <article class="insight-card"><div class="insight-icon"><i class="bi bi-diagram-2"></i></div><div><h3>Validasi Spatial Join</h3><p>Gudang di dalam polygon: <b>{{join_info.warehouse_matched}}/{{join_info.warehouse_total}}</b>. Kios di dalam polygon: <b>{{join_info.kiosk_matched}}/{{join_info.kiosk_total}}</b>.</p></div></article>
+  <article class="insight-card methodology"><div class="insight-icon"><i class="bi bi-info-square"></i></div><div><h3>Catatan Analisis</h3><p>Rasio pemenuhan = total penyaluran ÷ total kebutuhan × 100%. Buffer menggunakan jarak lurus, bukan waktu tempuh. Data demo bukan batas administratif resmi.</p></div></article>
+</section>
+{% endblock %}

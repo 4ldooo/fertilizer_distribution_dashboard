@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  <title>{% block title %}FertiMap{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/">
+      <span class="brand-mark"><i class="bi bi-globe-asia-australia"></i></span>
+      <span class="brand-copy">FertiMap<small>Distribusi pupuk</small></span>
+    </a>
+    <nav class="side-nav">
+      <a href="/" class="nav-link-custom {% if request.path == '/' %}active{% endif %}"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
+      <a href="/data" class="nav-link-custom {% if request.path == '/data' %}active{% endif %}"><i class="bi bi-database"></i><span>Data Master</span></a>
+      <a href="/upload" class="nav-link-custom {% if request.path == '/upload' %}active{% endif %}"><i class="bi bi-cloud-arrow-up"></i><span>Import Data</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="system-card"><span class="system-dot"></span><div><b>System online</b><small>Flask · GeoPandas · Plotly</small></div></div>
+      <div class="sidebar-foot">FertiMap Analytics <span>v1.0</span></div>
+    </div>
+  </aside>
+  <div class="scrim"></div>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left"><button class="mobile-menu" aria-label="Menu"><i class="bi bi-list"></i></button><div><div><div class="breadcrumb-label">{% block crumb %}Ringkasan{% endblock %}</div><h1>{% block heading %}Dashboard Distribusi Pupuk{% endblock %}</h1></div></div>
+      <div class="topbar-right"><div class="avatar">FM</div></div>
+    </header>
+    <section class="page-content">
+      {% with messages=get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="alert alert-{{ category }} alert-dismissible fade show app-alert" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+      <footer class="page-footer"><span>© 2026 FertiMap</span><span>Pemantauan distribusi pupuk berbasis data</span></footer>
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function(){
+  var root=document.documentElement, side=document.querySelector('.sidebar');
+  document.querySelector('.mobile-menu').onclick=function(){side.classList.toggle('open')};
+  document.querySelector('.scrim').onclick=function(){side.classList.remove('open')};
+  
+  function resize(){setTimeout(function(){window.dispatchEvent(new Event('resize'))},250)}
+  var btn=document.querySelector('.btn-present');
+  if(btn)btn.onclick=function(){var on=document.body.classList.toggle('presenting');btn.lastChild.textContent=on?' Keluar presentasi':' Mode presentasi';if(on){root.requestFullscreen&&root.requestFullscreen().catch(function(){})}else if(document.fullscreenElement){document.exitFullscreen()}resize()};
+  document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&document.body.classList.contains('presenting'))btn.click()});
+  function paint(){
+    if(!window.Plotly)return;
+    var css=getComputedStyle(root);
+    var v=function(n){return css.getPropertyValue(n).trim()};
+    document.querySelectorAll('.js-plotly-plot').forEach(function(el){
+      var f=el._fullLayout, u={paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)','font.color':v('--ink'),'font.family':'Plus Jakarta Sans, sans-serif','legend.font.color':v('--ink'),'hoverlabel.bgcolor':v('--surface'),'hoverlabel.font.color':v('--ink')};
+      Object.keys(f).forEach(function(k){
+        if(/^[xy]axis\d*$/.test(k)){u[k+'.gridcolor']=v('--line');u[k+'.zerolinecolor']=v('--line');u[k+'.linecolor']=v('--line');u[k+'.tickfont.color']=v('--muted');u[k+'.title.font.color']=v('--muted')}
+        if(/^geo\d*$/.test(k)){u[k+'.bgcolor']='rgba(0,0,0,0)';u[k+'.landcolor']=v('--soft');u[k+'.lakecolor']=v('--surface')}
+        if(/^coloraxis\d*$/.test(k)){u[k+'.colorbar.tickfont.color']=v('--muted');u[k+'.colorbar.title.font.color']=v('--muted')}
+      });
+      Plotly.relayout(el,u);
+    });
+  }
+  window.addEventListener('load',paint);
+  window.addEventListener('resize',function(){if(window.Plotly)document.querySelectorAll('.js-plotly-plot').forEach(function(el){Plotly.Plots.resize(el)})});
+})();
+</script>
+</body>
+</html>

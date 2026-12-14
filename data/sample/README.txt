@@ -1,0 +1,1 @@
+Semua data contoh bersifat sintetis, bukan data resmi atau kondisi distribusi aktual.
